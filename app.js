@@ -105,7 +105,17 @@ function setBusy(isBusy) {
   listEl.setAttribute('aria-busy', isBusy ? 'true' : 'false');
 }
 
+const classError = document.getElementById('class-error');
+const classStatus = document.getElementById('class-status');
+const localized = (en, es) => currentLanguage === 'es' ? es : en;
+function clearError() {
+  nameInput.removeAttribute('aria-invalid');
+  classError.textContent = '';
+}
+nameInput.addEventListener('input', () => { if(nameInput.value.trim()) clearError(); });
+
 function clearForm() {
+  clearError();
   form.reset();
   idInput.value = '';
   nameInput.focus();
@@ -113,6 +123,8 @@ function clearForm() {
 
 function validate() {
   if (!nameInput.value.trim()) {
+    nameInput.setAttribute('aria-invalid','true');
+    classError.textContent = localized('Enter a class name before saving.', 'Escribe el nombre de la clase antes de guardar.');
     nameInput.focus();
     return false;
   }
@@ -131,6 +143,7 @@ function toItemFromForm() {
 }
 
 function fillForm(item) {
+  clearError();
   idInput.value = item.id;
   nameInput.value = item.name || '';
   sectionInput.value = item.section || '';
@@ -162,10 +175,14 @@ function moveItem(id, direction) {
   if (idx < 0) return;
   const newIdx = idx + direction;
   if (newIdx < 0 || newIdx >= state.classes.length) return;
+  const action = direction < 0 ? 2 : 3;
   const [item] = state.classes.splice(idx, 1);
   state.classes.splice(newIdx, 0, item);
   saveClasses(state.classes);
   renderList();
+  const row = [...listEl.children].find(el => el.dataset.id === String(id));
+  row?.querySelectorAll('button')[action].focus();
+  classStatus.textContent = item.name + localized(' moved to position ', ' se movió a la posición ') + (newIdx+1);
 }
 
 function getFilteredClasses() {
@@ -222,6 +239,8 @@ function renderList() {
 
   const items = getFilteredClasses();
 
+  listEl.hidden = !items.length;
+  emptyStateEl.textContent = state.query ? localized('No matching classes. Clear the search to see all classes.', 'Sin coincidencias. Borra la búsqueda para ver todas las clases.') : t('noClassesYet');
   if (!items.length) {
     emptyStateEl.style.display = 'block';
     setBusy(false);
@@ -270,7 +289,13 @@ function renderList() {
     delBtn.type = 'button';
     delBtn.textContent = t('delete');
     delBtn.addEventListener('click', async () => {
-      if (await confirmDialog(t('confirmDelete'))) deleteItem(item.id);
+      const position = items.indexOf(item);
+      if (!await confirmDialog(t('confirmDelete') + ' ' + title.textContent)) return;
+      deleteItem(item.id);
+      if (idInput.value === item.id) clearForm();
+      const row = listEl.children[position] || listEl.lastElementChild;
+      (row?.querySelector('button') || addNewBtn).focus();
+      classStatus.textContent = localized('Class deleted. ', 'Clase eliminada. ') + title.textContent;
     });
 
     const upBtn = document.createElement('button');
@@ -285,6 +310,9 @@ function renderList() {
     downBtn.textContent = t('moveDown');
     downBtn.addEventListener('click', () => moveItem(item.id, +1));
 
+    for (const control of [editBtn, delBtn, upBtn, downBtn]) {
+      control.setAttribute('aria-label', control.textContent + ' ' + title.textContent);
+    }
     actions.append(editBtn, delBtn, upBtn, downBtn);
 
     li.append(title, meta);
@@ -337,8 +365,9 @@ function importData(file) {
     try {
       const parsed = JSON.parse(reader.result);
       const arr = parsed && Array.isArray(parsed.classes) ? parsed.classes : (Array.isArray(parsed) ? parsed : null);
-      if (!arr) throw new Error('Invalid format');
-      if (!(await confirmDialog(t('importReplaceConfirm')))) return;
+      if (!arr?.length || arr.some(c=>!c || typeof c.name !== 'string' || !c.name.trim())) {
+        throw new Error('Invalid or empty class list');
+      }
       // Basic validation and normalization
       const cleaned = arr.map((c) => ({
         id: c.id || uid(),
@@ -348,12 +377,19 @@ function importData(file) {
         location: (c.location || '').toString(),
         notes: (c.notes || '').toString()
       })).filter(c => c.name.trim());
+      const before = state.classes.length;
+      const after = cleaned.length;
+      const summary = localized('Current classes: ' + before + '. Incoming classes: ' + after + '. ',
+        'Clases actuales: ' + before + '. Clases nuevas: ' + after + '. ');
+      if (!(await confirmDialog(summary + t('importReplaceConfirm')))) return;
+      saveClasses(cleaned);
       state.classes = cleaned;
-      saveClasses(state.classes);
+      searchInput.value = state.query = '';
+      clearForm();
       renderList();
       await alertDialog(t('importComplete'));
     } catch (e) {
-      await alertDialog(t('importFailed'));
+      await alertDialog(localized('Import failed. Select a JSON backup with at least one named class and check device storage.', 'No se pudo importar. Selecciona una copia JSON con al menos una clase con nombre y comprueba el almacenamiento.'));
       console.error(e);
     } finally {
       importInput.value = '';
@@ -374,7 +410,7 @@ form.addEventListener('submit', (e) => {
     searchInput.value = '';
     renderList();
   }
-  console.log('[Classes] Saved', item);
+  classStatus.textContent = localized('Class saved. ', 'Clase guardada. ') + item.name;
   clearForm();
 });
 
@@ -395,8 +431,6 @@ searchInput.addEventListener('input', () => {
 exportBtn.addEventListener('click', exportData);
 importInput.addEventListener('change', (e) => importData(e.target.files[0]));
 
-// Initial render
-renderList();
 
 // Language switcher
 let currentLanguage = localStorage.getItem('language') || 'en';
@@ -417,7 +451,11 @@ function setLanguage(lang) {
     }
   });
 
+  languageToggle.lang = lang === 'en' ? 'es' : 'en';
   languageToggle.textContent = lang === 'en' ? 'Español' : 'English';
+  searchInput.setAttribute('aria-label', t('searchClassesPlaceholder'));
+  classStatus.textContent = '';
+  if (classError.textContent) clearError();
   // Re-render dynamic content that isn't data-key driven
   renderList();
 }

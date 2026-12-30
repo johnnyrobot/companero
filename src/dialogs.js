@@ -77,12 +77,14 @@ function openDialog({ message, confirmLabel, cancelLabel }) {
     dialog.append(text, actions);
     backdrop.append(dialog);
     document.body.append(backdrop);
-    confirmBtn.focus();
+    (cancelBtn || confirmBtn).focus();
   });
 }
 
 export function confirmDialog(message, { confirmLabel = 'OK', cancelLabel = 'Cancel' } = {}) {
-  return openDialog({ message, confirmLabel, cancelLabel });
+  const spanish = document.documentElement.lang === 'es';
+  return openDialog({ message, confirmLabel: spanish ? 'Aceptar' : confirmLabel,
+    cancelLabel: spanish ? 'Cancelar' : cancelLabel });
 }
 
 export function alertDialog(message, { confirmLabel = 'OK' } = {}) {
