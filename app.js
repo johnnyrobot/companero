@@ -591,7 +591,6 @@ function setupInstallButton() {
 }
 
 window.addEventListener('DOMContentLoaded', setupInstallButton);
-console.log('app.js module loaded');
 
 // Settings: Color accents toggle (persist in localStorage)
 const ACCENTS_KEY = 'ui.accentsEnabled.v1';

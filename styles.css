@@ -82,11 +82,6 @@ textarea:-moz-autofill {
 .item-meta { color: var(--muted); font-size: 0.95rem; }
 .item-actions { display: flex; gap: 0.5rem; margin-top: 0.25rem; }
 
-/* Scan preview */
-.scan-preview-wrap { margin-top: 0.5rem; }
-.scan-preview-wrap img { width: 100%; height: auto; display: block; border: 1px solid var(--border); border-radius: 10px; background: #111; }
-#scan-status { margin-top: 0.5rem; }
-
 /* What's New dialog minor spacing */
 #whats-new .actions { justify-content: flex-end; }
 
