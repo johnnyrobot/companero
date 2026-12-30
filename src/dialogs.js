@@ -82,9 +82,7 @@ function openDialog({ message, confirmLabel, cancelLabel }) {
 }
 
 export function confirmDialog(message, { confirmLabel = 'OK', cancelLabel = 'Cancel' } = {}) {
-  const spanish = document.documentElement.lang === 'es';
-  return openDialog({ message, confirmLabel: spanish ? 'Aceptar' : confirmLabel,
-    cancelLabel: spanish ? 'Cancelar' : cancelLabel });
+  return openDialog({ message, confirmLabel, cancelLabel });
 }
 
 export function alertDialog(message, { confirmLabel = 'OK' } = {}) {

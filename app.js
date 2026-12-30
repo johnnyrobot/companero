@@ -1,5 +1,5 @@
 // app.js
-import { confirmDialog, alertDialog } from './src/dialogs.js';
+import { confirmDialog as showConfirm, alertDialog as showAlert } from './src/dialogs.js';
 
 const STORAGE_KEY = 'student_planner.classes.v1';
 const PROFILE_KEY = 'course_companion.profile.v1';
@@ -107,7 +107,8 @@ function setBusy(isBusy) {
 
 const classError = document.getElementById('class-error');
 const classStatus = document.getElementById('class-status');
-const localized = (en, es) => currentLanguage === 'es' ? es : en;
+const confirmDialog = message => showConfirm(message, { confirmLabel: t('ok'), cancelLabel: t('cancel') });
+const alertDialog = message => showAlert(message, { confirmLabel: t('ok') });
 function clearError() {
   nameInput.removeAttribute('aria-invalid');
   classError.textContent = '';
@@ -124,7 +125,7 @@ function clearForm() {
 function validate() {
   if (!nameInput.value.trim()) {
     nameInput.setAttribute('aria-invalid','true');
-    classError.textContent = localized('Enter a class name before saving.', 'Escribe el nombre de la clase antes de guardar.');
+    classError.textContent = t('classNameRequired');
     nameInput.focus();
     return false;
   }
@@ -182,7 +183,7 @@ function moveItem(id, direction) {
   renderList();
   const row = [...listEl.children].find(el => el.dataset.id === String(id));
   row?.querySelectorAll('button')[action].focus();
-  classStatus.textContent = item.name + localized(' moved to position ', ' se movió a la posición ') + (newIdx+1);
+  classStatus.textContent = item.name + t('movedToPosition') + (newIdx+1);
 }
 
 function getFilteredClasses() {
@@ -240,7 +241,7 @@ function renderList() {
   const items = getFilteredClasses();
 
   listEl.hidden = !items.length;
-  emptyStateEl.textContent = state.query ? localized('No matching classes. Clear the search to see all classes.', 'Sin coincidencias. Borra la búsqueda para ver todas las clases.') : t('noClassesYet');
+  emptyStateEl.textContent = state.query ? t('noMatches') : t('noClassesYet');
   if (!items.length) {
     emptyStateEl.style.display = 'block';
     setBusy(false);
@@ -295,7 +296,7 @@ function renderList() {
       if (idInput.value === item.id) clearForm();
       const row = listEl.children[position] || listEl.lastElementChild;
       (row?.querySelector('button') || addNewBtn).focus();
-      classStatus.textContent = localized('Class deleted. ', 'Clase eliminada. ') + title.textContent;
+      classStatus.textContent = t('classDeleted') + title.textContent;
     });
 
     const upBtn = document.createElement('button');
@@ -379,8 +380,7 @@ function importData(file) {
       })).filter(c => c.name.trim());
       const before = state.classes.length;
       const after = cleaned.length;
-      const summary = localized('Current classes: ' + before + '. Incoming classes: ' + after + '. ',
-        'Clases actuales: ' + before + '. Clases nuevas: ' + after + '. ');
+      const summary = t('importSummary').replace('{before}', before).replace('{after}', after);
       if (!(await confirmDialog(summary + t('importReplaceConfirm')))) return;
       saveClasses(cleaned);
       state.classes = cleaned;
@@ -389,7 +389,7 @@ function importData(file) {
       renderList();
       await alertDialog(t('importComplete'));
     } catch (e) {
-      await alertDialog(localized('Import failed. Select a JSON backup with at least one named class and check device storage.', 'No se pudo importar. Selecciona una copia JSON con al menos una clase con nombre y comprueba el almacenamiento.'));
+      await alertDialog(t('importError'));
       console.error(e);
     } finally {
       importInput.value = '';
@@ -410,7 +410,7 @@ form.addEventListener('submit', (e) => {
     searchInput.value = '';
     renderList();
   }
-  classStatus.textContent = localized('Class saved. ', 'Clase guardada. ') + item.name;
+  classStatus.textContent = t('classSaved') + item.name;
   clearForm();
 });
 
