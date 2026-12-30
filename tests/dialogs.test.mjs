@@ -27,6 +27,7 @@ test('alertDialog resolves when confirmed and removes dialog', async () => {
   global.document = dom.window.document;
   global.HTMLElement = dom.window.HTMLElement;
   const p = alertDialog('Notice!');
+  assert.equal(document.activeElement, document.querySelector('[data-dialog-confirm]'));
   assert.equal(document.querySelector('[data-dialog-cancel]'), null, 'no cancel button for alert');
   document.querySelector('[data-dialog-confirm]').click();
   await p; // resolves (void)

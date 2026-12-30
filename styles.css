@@ -105,7 +105,12 @@ textarea:-moz-autofill {
 input, textarea, .btn { --border: #868686; }
 input::placeholder, textarea::placeholder { color: #bfbfbf; opacity: 1; }
 .item-actions { flex-wrap:wrap; }
-:focus-visible, #import-label:has(+ input:focus-visible) {
+.list[hidden] { display: none; }
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+#import-label:has(+ input:focus-visible) {
   outline: 3px solid var(--focus);
   outline-offset: 3px;
 }

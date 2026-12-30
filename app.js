@@ -147,7 +147,7 @@ function moveItem(id, direction) {
   saveClasses(state.classes);
   renderList();
   const row = [...listEl.children].find(el => el.dataset.id === String(id));
-  row?.querySelectorAll('button')[action].focus();
+  row?.querySelectorAll('button')[action]?.focus();
   classStatus.textContent = item.name + t('movedToPosition') + (newIdx+1);
 }
 
