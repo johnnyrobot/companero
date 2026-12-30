@@ -58,8 +58,6 @@ docker compose down
 ## Commit & PR Conventions
 - Git repo; `main` is the only long-lived branch and tracks `origin/main`. Do feature work on
   short-lived branches off `main`, then fast-forward merge and delete.
-- End every commit message with:
-  `Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>`
 - Only commit or push when the user asks.
 
 ## Security & Data
@@ -67,7 +65,7 @@ docker compose down
   `student_planner.classes.v1` and `course_companion.profile.v1`. Never introduce a backend,
   telemetry, or any network request that carries user data. Never rename those keys (back-compat).
 - The repo is **public** and MIT-licensed — never commit secrets, credentials, internal notes, or
-  customer data. Keep agent/internal scratch in the gitignored `.claude/` and `.superpowers/` dirs.
+  customer data. Keep agent/internal scratch in the gitignored `.claude/` directory.
 - nginx serves fingerprinted assets `immutable` and HTML/SW/manifest/`/src/` `no-cache`, with CSP
   and security headers applied per-location. Don't unquote the hashed-asset location regex
   (nginx PCRE mis-parses an unquoted `{8}` quantifier). HSTS is present but commented until served
