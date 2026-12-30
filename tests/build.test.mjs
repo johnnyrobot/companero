@@ -113,6 +113,7 @@ test('copies src modules verbatim with stable names', async () => {
   const { src, out } = await fixture();
   await build({ srcDir: src, outDir: out });
   assert.equal(await readFile(join(out, 'src', 'store.js'), 'utf8'), 'export function loadClasses(){}');
+  assert.match(await readFile(join(out, 'service-worker.js'), 'utf8'), /\.\/src\/store\.js/);
   const mod = await readFile(join(out, 'src', 'dialogs.js'), 'utf8');
   assert.equal(mod, 'export function confirmDialog(){}', 'src/dialogs.js copied byte-for-byte');
 });

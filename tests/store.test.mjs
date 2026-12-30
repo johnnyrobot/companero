@@ -7,8 +7,8 @@ import {
 } from '../src/store.js';
 
 const fixture = JSON.parse(await readFile(new URL('./fixtures/stored-v1.json', import.meta.url), 'utf8'));
-const classes = JSON.parse(fixture['student_planner.classes.v1']);
-const profile = JSON.parse(fixture['course_companion.profile.v1']);
+const classes = JSON.parse(fixture[STORAGE_KEY]);
+const profile = JSON.parse(fixture[PROFILE_KEY]);
 
 function fakeStorage(initial = fixture) {
   const data = new Map(Object.entries(initial));
@@ -47,6 +47,7 @@ test('search trims and ignores case across all class fields', () => {
   for (const query of [' ART ', '02', 'tue', 'hall', 'ink']) {
     assert.deepEqual(filterClasses(classes, query), [classes[0]]);
   }
+  assert.deepEqual(filterClasses(classes, 'unknown'), []);
   assert.deepEqual(filterClasses(classes, ' '), classes);
 });
 
@@ -59,11 +60,14 @@ test('export and import preserve identity, fields and order', () => {
 
 test('bare arrays import and missing IDs are generated', () => {
   assert.deepEqual(parseImport(JSON.stringify(classes), assert.fail), classes);
-  assert.equal(parseImport('[{"name":"Art"}]', () => 'new')[0].id, 'new');
+  assert.deepEqual(parseImport('[{"name":"Art"}]', () => 'new'), [
+    { id: 'new', name: 'Art', section: '', daysTimes: '', location: '', notes: '' }
+  ]);
 });
 
 test('rejects malformed, empty and partially invalid imports', () => {
-  for (const text of ['{', '{}', '[]', '{"classes":0}', '[{"name":"Art"},{"name":" "}]']) {
-    assert.throws(() => parseImport(text, () => 'new'));
+  assert.throws(() => parseImport('{', assert.fail), SyntaxError);
+  for (const text of ['{}', '[]', '[null]', '[{"name":1}]', '{"classes":0}', '[{"name":"Art"},{"name":" "}]']) {
+    assert.throws(() => parseImport(text, () => 'new'), /Invalid or empty class list/);
   }
 });
