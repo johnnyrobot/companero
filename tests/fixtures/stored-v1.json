@@ -1,0 +1,6 @@
+{
+  "student_planner.classes.v1": "[{\"id\":\"c2\",\"name\":\"Art\",\"section\":\"02\",\"daysTimes\":\"Tue 12\",\"location\":\"Hall A\",\"notes\":\"Bring ink\"},{\"id\":\"c1\",\"name\":\"Math\",\"section\":\"01\",\"daysTimes\":\"Mon 10\",\"location\":\"Room B\",\"notes\":\"\"}]",
+  "course_companion.profile.v1": "{\"studentId\":\"test-01\",\"studentEmail\":\"student@example.invalid\"}",
+  "language": "es",
+  "ui.accentsEnabled.v1": "false"
+}

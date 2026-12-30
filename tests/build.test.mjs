@@ -25,6 +25,7 @@ async function fixture() {
     '<script src="./app.js" defer></script>');
   await mkdir(join(src, 'src'), { recursive: true });
   await writeFile(join(src, 'src', 'dialogs.js'), 'export function confirmDialog(){}');
+  await writeFile(join(src, 'src', 'store.js'), 'export function loadClasses(){}');
   return { src, out };
 }
 
@@ -99,6 +100,7 @@ test('throws when manifest icon src is not in hashes', async () => {
     '<script src="./app.js" defer></script>');
   await mkdir(join(src, 'src'), { recursive: true });
   await writeFile(join(src, 'src', 'dialogs.js'), 'export function confirmDialog(){}');
+  await writeFile(join(src, 'src', 'store.js'), 'export function loadClasses(){}');
 
   await assert.rejects(
     () => build({ srcDir: src, outDir: out }),
@@ -110,6 +112,7 @@ test('throws when manifest icon src is not in hashes', async () => {
 test('copies src modules verbatim with stable names', async () => {
   const { src, out } = await fixture();
   await build({ srcDir: src, outDir: out });
+  assert.equal(await readFile(join(out, 'src', 'store.js'), 'utf8'), 'export function loadClasses(){}');
   const mod = await readFile(join(out, 'src', 'dialogs.js'), 'utf8');
   assert.equal(mod, 'export function confirmDialog(){}', 'src/dialogs.js copied byte-for-byte');
 });
