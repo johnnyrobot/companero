@@ -5,7 +5,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const HASHED_ASSETS = ['app.js', 'styles.css', 'translations.js'];
 const HASHED_ICONS = ['icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png'];
-const COPIED_MODULES = ['src/dialogs.js']; // stable-named ES modules imported by app.js; bytes folded into buildHash, precached, served no-cache
+const COPIED_MODULES = ['src/dialogs.js', 'src/store.js']; // stable-named ES modules imported by app.js; bytes folded into buildHash, precached, served no-cache
 
 const hash8 = (buf) => createHash('sha256').update(buf).digest('hex').slice(0, 8);
 const hashedName = (path, h) => path.replace(/(\.[^.]+)$/, `.${h}$1`);

@@ -101,3 +101,23 @@ textarea:-moz-autofill {
 .dialog { background: #1a1a1a; color: #fff; padding: 1.25rem; border-radius: 12px; max-width: 90vw; width: 22rem; }
 .dialog-message { margin: 0 0 1rem; }
 .dialog-actions { display: flex; gap: .5rem; justify-content: flex-end; }
+.btn.primary { color: var(--primary-contrast); }
+input, textarea, .btn { --border: #868686; }
+input::placeholder, textarea::placeholder { color: #bfbfbf; opacity: 1; }
+.item-actions { flex-wrap:wrap; }
+.list[hidden] { display: none; }
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+#import-label:has(+ input:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+#class-error:empty, #class-status:empty {margin:0}
+#class-error {color:#ffbcbc;font-weight:600}
+#class-name[aria-invalid=true] {border:2px solid #ffbcbc}
+.dialog {max-height:90dvh;overflow:auto;overflow-wrap:anywhere}
+.dialog-actions {flex-wrap:wrap}
+.item-title,.item-meta,.item-notes,#class-status {overflow-wrap:anywhere;min-width:0}

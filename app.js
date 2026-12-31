@@ -1,46 +1,11 @@
 // app.js
-import { confirmDialog, alertDialog } from './src/dialogs.js';
+import { confirmDialog as showConfirm, alertDialog as showAlert } from './src/dialogs.js';
 
-const STORAGE_KEY = 'student_planner.classes.v1';
-const PROFILE_KEY = 'course_companion.profile.v1';
+import {
+  loadClasses, saveClasses, loadProfile, saveProfile, filterClasses, buildExport, parseImport
+} from './src/store.js';
+
 const HUMAN_VERSION = '8.18.25';
-
-function loadClasses() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? JSON.parse(raw) : [];
-  } catch (e) {
-    console.error('Failed to parse storage, resetting.', e);
-    localStorage.removeItem(STORAGE_KEY);
-    return [];
-  }
-}
-
-function saveClasses(list) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
-}
-
-function loadProfile() {
-  try {
-    const raw = localStorage.getItem(PROFILE_KEY);
-    const parsed = raw ? JSON.parse(raw) : {};
-    return {
-      studentId: (parsed.studentId || '').toString(),
-      studentEmail: (parsed.studentEmail || '').toString()
-    };
-  } catch (e) {
-    console.warn('Failed to parse profile; resetting.', e);
-    localStorage.removeItem(PROFILE_KEY);
-    return { studentId: '', studentEmail: '' };
-  }
-}
-
-function saveProfile(profile) {
-  localStorage.setItem(PROFILE_KEY, JSON.stringify({
-    studentId: (profile.studentId || '').toString(),
-    studentEmail: (profile.studentEmail || '').toString()
-  }));
-}
 
 function uid() {
   return Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
@@ -105,7 +70,18 @@ function setBusy(isBusy) {
   listEl.setAttribute('aria-busy', isBusy ? 'true' : 'false');
 }
 
+const classError = document.getElementById('class-error');
+const classStatus = document.getElementById('class-status');
+const confirmDialog = message => showConfirm(message, { confirmLabel: t('ok'), cancelLabel: t('cancel') });
+const alertDialog = message => showAlert(message, { confirmLabel: t('ok') });
+function clearError() {
+  nameInput.removeAttribute('aria-invalid');
+  classError.textContent = '';
+}
+nameInput.addEventListener('input', () => { if(nameInput.value.trim()) clearError(); });
+
 function clearForm() {
+  clearError();
   form.reset();
   idInput.value = '';
   nameInput.focus();
@@ -113,6 +89,8 @@ function clearForm() {
 
 function validate() {
   if (!nameInput.value.trim()) {
+    nameInput.setAttribute('aria-invalid','true');
+    classError.textContent = t('classNameRequired');
     nameInput.focus();
     return false;
   }
@@ -131,6 +109,7 @@ function toItemFromForm() {
 }
 
 function fillForm(item) {
+  clearError();
   idInput.value = item.id;
   nameInput.value = item.name || '';
   sectionInput.value = item.section || '';
@@ -162,20 +141,14 @@ function moveItem(id, direction) {
   if (idx < 0) return;
   const newIdx = idx + direction;
   if (newIdx < 0 || newIdx >= state.classes.length) return;
+  const action = direction < 0 ? 2 : 3;
   const [item] = state.classes.splice(idx, 1);
   state.classes.splice(newIdx, 0, item);
   saveClasses(state.classes);
   renderList();
-}
-
-function getFilteredClasses() {
-  const q = state.query.trim().toLowerCase();
-  if (!q) return state.classes;
-  return state.classes.filter((c) => {
-    return [c.name, c.section, c.daysTimes, c.location, c.notes]
-      .filter(Boolean)
-      .some((v) => v.toLowerCase().includes(q));
-  });
+  const row = [...listEl.children].find(el => el.dataset.id === String(id));
+  row?.querySelectorAll('button')[action]?.focus();
+  classStatus.textContent = item.name + t('movedToPosition') + (newIdx+1);
 }
 
 // Destructive: Delete Everything (local data + caches + SW) with confirmation
@@ -220,8 +193,10 @@ function renderList() {
   setBusy(true);
   listEl.innerHTML = '';
 
-  const items = getFilteredClasses();
+  const items = filterClasses(state.classes, state.query);
 
+  listEl.hidden = !items.length;
+  emptyStateEl.textContent = state.query ? t('noMatches') : t('noClassesYet');
   if (!items.length) {
     emptyStateEl.style.display = 'block';
     setBusy(false);
@@ -270,7 +245,13 @@ function renderList() {
     delBtn.type = 'button';
     delBtn.textContent = t('delete');
     delBtn.addEventListener('click', async () => {
-      if (await confirmDialog(t('confirmDelete'))) deleteItem(item.id);
+      const position = items.indexOf(item);
+      if (!await confirmDialog(t('confirmDelete') + ' ' + title.textContent)) return;
+      deleteItem(item.id);
+      if (idInput.value === item.id) clearForm();
+      const row = listEl.children[position] || listEl.lastElementChild;
+      (row?.querySelector('button') || addNewBtn).focus();
+      classStatus.textContent = t('classDeleted') + title.textContent;
     });
 
     const upBtn = document.createElement('button');
@@ -285,6 +266,9 @@ function renderList() {
     downBtn.textContent = t('moveDown');
     downBtn.addEventListener('click', () => moveItem(item.id, +1));
 
+    for (const control of [editBtn, delBtn, upBtn, downBtn]) {
+      control.setAttribute('aria-label', control.textContent + ' ' + title.textContent);
+    }
     actions.append(editBtn, delBtn, upBtn, downBtn);
 
     li.append(title, meta);
@@ -313,11 +297,7 @@ function accentFromString(seed) {
 
 // Export / Import
 function exportData() {
-  const data = {
-    version: 1,
-    exportedAt: new Date().toISOString(),
-    classes: state.classes
-  };
+  const data = buildExport(state.classes, new Date());
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -335,25 +315,19 @@ function importData(file) {
   const reader = new FileReader();
   reader.onload = async () => {
     try {
-      const parsed = JSON.parse(reader.result);
-      const arr = parsed && Array.isArray(parsed.classes) ? parsed.classes : (Array.isArray(parsed) ? parsed : null);
-      if (!arr) throw new Error('Invalid format');
-      if (!(await confirmDialog(t('importReplaceConfirm')))) return;
-      // Basic validation and normalization
-      const cleaned = arr.map((c) => ({
-        id: c.id || uid(),
-        name: (c.name || '').toString(),
-        section: (c.section || '').toString(),
-        daysTimes: (c.daysTimes || '').toString(),
-        location: (c.location || '').toString(),
-        notes: (c.notes || '').toString()
-      })).filter(c => c.name.trim());
+      const cleaned = parseImport(reader.result, uid);
+      const before = state.classes.length;
+      const after = cleaned.length;
+      const summary = t('importSummary').replace('{before}', before).replace('{after}', after);
+      if (!(await confirmDialog(summary + t('importReplaceConfirm')))) return;
+      saveClasses(cleaned);
       state.classes = cleaned;
-      saveClasses(state.classes);
+      searchInput.value = state.query = '';
+      clearForm();
       renderList();
       await alertDialog(t('importComplete'));
     } catch (e) {
-      await alertDialog(t('importFailed'));
+      await alertDialog(t('importError'));
       console.error(e);
     } finally {
       importInput.value = '';
@@ -374,7 +348,7 @@ form.addEventListener('submit', (e) => {
     searchInput.value = '';
     renderList();
   }
-  console.log('[Classes] Saved', item);
+  classStatus.textContent = t('classSaved') + item.name;
   clearForm();
 });
 
@@ -395,8 +369,6 @@ searchInput.addEventListener('input', () => {
 exportBtn.addEventListener('click', exportData);
 importInput.addEventListener('change', (e) => importData(e.target.files[0]));
 
-// Initial render
-renderList();
 
 // Language switcher
 let currentLanguage = localStorage.getItem('language') || 'en';
@@ -417,7 +389,11 @@ function setLanguage(lang) {
     }
   });
 
+  languageToggle.lang = lang === 'en' ? 'es' : 'en';
   languageToggle.textContent = lang === 'en' ? 'Español' : 'English';
+  searchInput.setAttribute('aria-label', t('searchClassesPlaceholder'));
+  classStatus.textContent = '';
+  if (classError.textContent) clearError();
   // Re-render dynamic content that isn't data-key driven
   renderList();
 }

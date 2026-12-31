@@ -1,5 +1,14 @@
 const translations = {
   en: {
+    ok: "OK",
+    cancel: "Cancel",
+    classNameRequired: "Enter a class name before saving.",
+    movedToPosition: " moved to position ",
+    noMatches: "No matching classes. Clear the search to see all classes.",
+    classDeleted: "Class deleted. ",
+    importSummary: "Current classes: {before}. Incoming classes: {after}. ",
+    importError: "Import failed. Select a JSON backup with at least one named class and check device storage.",
+    classSaved: "Class saved. ",
     appTitle: "Companero",
     installApp: "Install app",
     studentInfo: "Student Info",
@@ -52,6 +61,15 @@ const translations = {
     section: "Section"
   },
   es: {
+    ok: "Aceptar",
+    cancel: "Cancelar",
+    classNameRequired: "Escribe el nombre de la clase antes de guardar.",
+    movedToPosition: " se movió a la posición ",
+    noMatches: "Sin coincidencias. Borra la búsqueda para ver todas las clases.",
+    classDeleted: "Clase eliminada. ",
+    importSummary: "Clases actuales: {before}. Clases nuevas: {after}. ",
+    importError: "No se pudo importar. Selecciona una copia JSON con al menos una clase con nombre y comprueba el almacenamiento.",
+    classSaved: "Clase guardada. ",
     appTitle: "Compañero",
     installApp: "Instalar aplicación",
     studentInfo: "Información del estudiante",

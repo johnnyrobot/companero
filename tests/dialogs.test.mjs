@@ -27,6 +27,7 @@ test('alertDialog resolves when confirmed and removes dialog', async () => {
   global.document = dom.window.document;
   global.HTMLElement = dom.window.HTMLElement;
   const p = alertDialog('Notice!');
+  assert.equal(document.activeElement, document.querySelector('[data-dialog-confirm]'));
   assert.equal(document.querySelector('[data-dialog-cancel]'), null, 'no cancel button for alert');
   document.querySelector('[data-dialog-confirm]').click();
   await p; // resolves (void)
@@ -56,8 +57,8 @@ test('confirmDialog focus trap wraps Tab from last to first button', async () =>
   const p = confirmDialog('Delete?');
   const cancelBtn = document.querySelector('[data-dialog-cancel]');
   const confirmBtn = document.querySelector('[data-dialog-confirm]');
-  // confirmBtn is last in DOM order (cancelBtn prepended); initial focus is on confirmBtn
-  assert.equal(document.activeElement, confirmBtn, 'focus starts on confirmBtn (last)');
+  assert.equal(document.activeElement, cancelBtn, 'focus starts on cancel');
+  confirmBtn.focus();
   // dispatch Tab — trap should wrap focus to first (cancelBtn)
   const tabEvent = new dom.window.KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
   document.dispatchEvent(tabEvent);

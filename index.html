@@ -39,7 +39,7 @@
       </div>
       <div class="field">
         <label for="student-email" data-key="studentEmail">Student email</label>
-        <input id="student-email" name="studentEmail" type="email" autocomplete="off" placeholder="e.g., name@school.edu">
+        <input id="student-email" name="studentEmail" type="email" autocomplete="email" placeholder="e.g., name@school.edu">
         <small class="hint" data-key="savedOnDevice">Saved on this device</small>
       </div>
     </section>
@@ -50,8 +50,9 @@
 
         <div class="field">
           <label for="class-name" data-key="className">Class name</label>
-          <input id="class-name" name="name" type="text" autocomplete="off" required placeholder="e.g., Calculus I">
+          <input id="class-name" name="name" type="text" autocomplete="off" required aria-describedby="name-hint class-error" placeholder="e.g., Calculus I">
           <small class="hint" id="name-hint" data-key="required">Required</small>
+          <p id="class-error" role="alert"></p>
         </div>
 
         <div class="field">
@@ -93,8 +94,9 @@
           <input id="import-input" type="file" accept="application/json" class="visually-hidden" aria-labelledby="import-label">
         </div>
       </div>
-      <ul id="class-list" class="list" role="list" aria-live="polite" aria-busy="false"></ul>
-      <p id="empty-state" class="muted" data-key="noClassesYet">No classes yet. Add your first class above.</p>
+      <ul id="class-list" class="list" role="list" aria-labelledby="list-title" hidden></ul>
+      <p id="empty-state" role="status" class="muted" data-key="noClassesYet">No classes yet. Add your first class above.</p>
+      <p id="class-status" role="status"></p>
       <p id="update-status-live" class="visually-hidden" aria-live="polite"></p>
     </section>
 

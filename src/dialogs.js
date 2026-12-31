@@ -77,7 +77,7 @@ function openDialog({ message, confirmLabel, cancelLabel }) {
     dialog.append(text, actions);
     backdrop.append(dialog);
     document.body.append(backdrop);
-    confirmBtn.focus();
+    (cancelBtn || confirmBtn).focus();
   });
 }
 
