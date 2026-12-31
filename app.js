@@ -439,16 +439,7 @@ if ('serviceWorker' in navigator) {
       }
 
       // Listen for new updates
-      reg.addEventListener('updatefound', () => {
-        const sw = reg.installing;
-        if (!sw) return;
-        sw.addEventListener('statechange', () => {
-          if (sw.state === 'installed' && navigator.serviceWorker.controller) {
-            // A new version is installed and waiting
-            showUpdateBanner(reg.waiting || sw);
-          }
-        });
-      });
+      reg.addEventListener('updatefound', () => watchInstalling(reg));
 
       // Ask the active SW for its version so we can show it in the footer
       requestVersionFromSW(reg);
@@ -456,6 +447,17 @@ if ('serviceWorker' in navigator) {
       console.warn('SW registration failed', err);
     });
   });
+}
+
+function watchInstalling(reg) {
+  const sw = reg.installing;
+  if (!sw) return false;
+  sw.addEventListener('statechange', () => {
+    if (sw.state === 'installed' && navigator.serviceWorker.controller) {
+      showUpdateBanner(reg.waiting || sw);
+    }
+  });
+  return true;
 }
 
 // Update flow: show banner and reload when user accepts
@@ -500,15 +502,7 @@ if (checkUpdatesBtn) {
       }
 
       // If an update is installing, wait for it to become installed
-      const sw = reg.installing;
-      if (sw) {
-        sw.addEventListener('statechange', () => {
-          if (sw.state === 'installed' && navigator.serviceWorker.controller) {
-            showUpdateBanner(reg.waiting || sw);
-          }
-        });
-        return;
-      }
+      if (watchInstalling(reg)) return;
 
       // Slight delay to allow any async state to settle
       setTimeout(async () => {
@@ -591,7 +585,6 @@ function setupInstallButton() {
 }
 
 window.addEventListener('DOMContentLoaded', setupInstallButton);
-console.log('app.js module loaded');
 
 // Settings: Color accents toggle (persist in localStorage)
 const ACCENTS_KEY = 'ui.accentsEnabled.v1';

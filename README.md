@@ -27,7 +27,7 @@ npm run icons      # regenerate the PNG app icons (only needed on a rebrand)
 
 `build.mjs` is a pure-Node build: it fingerprints `app.js` / `styles.css` / `translations.js` + icons into `dist/`, rewrites every reference (HTML, manifest, service worker), and derives the service-worker `CACHE_NAME` from the build hash so clients reliably pick up new deploys.
 
-> **Contributors:** see [`HANDOFF.md`](HANDOFF.md) for architecture, conventions, gotchas, and the current project state.
+> Contributors can find the architecture, conventions and common pitfalls in [`AGENTS.md`](AGENTS.md).
 
 ## Run locally
 
@@ -84,7 +84,5 @@ GitHub Actions (`.github/workflows/ci.yml`) runs on pushes/PRs:
 3. **deploy** — on push to `main` (after the above pass), builds and publishes the image to `ghcr.io/johnnyrobot/companero` (`:latest` + commit SHA). No external secrets — uses the built-in `GITHUB_TOKEN`.
 
 ## Next steps (optional)
-- Localize dialog button labels (`OK`/`Cancel`) via the existing `t()` i18n
-- Field-level validation messages
 - Calendar export (iCal)
 - Reminders via the Notifications API (local-only)

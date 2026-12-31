@@ -27,7 +27,3 @@ node_modules/
 
 # Build artifacts
 dist/
-
-# Embedded repos
-github-mcp-server/
-UsersjohnnyrobotDocumentsClineMCPgithub-mcp-server/
